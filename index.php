@@ -5,6 +5,9 @@ function clean($value) {
 
 $submitted = ($_SERVER["REQUEST_METHOD"] === "POST");
 $errors = [];
+$today = new DateTimeImmutable("today");
+$cutoffDate = $today->modify("-18 years");
+$maxDob = $cutoffDate->format("Y-m-d");
 
 $name = $email = $phone = $dob = $gender = $course = $address = "";
 
@@ -20,7 +23,16 @@ if ($submitted) {
     if ($name === "") $errors[] = "Please enter your full name.";
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = "Please enter a valid email address.";
     if (!preg_match("/^[0-9]{10}$/", $phone)) $errors[] = "Phone number must contain exactly 10 digits.";
-    if ($dob === "") $errors[] = "Please select your date of birth.";
+    if ($dob === "") {
+        $errors[] = "Please select your date of birth.";
+    } else {
+        $dobDate = DateTimeImmutable::createFromFormat("!Y-m-d", $dob);
+        if (!$dobDate || $dobDate->format("Y-m-d") !== $dob) {
+            $errors[] = "Please enter a valid date of birth.";
+        } elseif ($dobDate > $cutoffDate) {
+            $errors[] = "You must be at least 18 years old to register.";
+        }
+    }
     if ($gender === "") $errors[] = "Please select your gender.";
     if ($course === "") $errors[] = "Please select a course.";
     if ($address === "") $errors[] = "Please enter your address.";
@@ -96,7 +108,7 @@ if ($submitted) {
 
                     <div class="field">
                         <label for="dob">Date of Birth</label>
-                        <input type="date" id="dob" name="dob" value="<?= clean($dob) ?>" required>
+                        <input type="date" id="dob" name="dob" max="<?= clean($maxDob) ?>" value="<?= clean($dob) ?>" required>
                     </div>
 
                     <div class="field">
